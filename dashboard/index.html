@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Smart Water Dashboard</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 500px; margin: 40px auto; }
+  .bar-bg { width: 100%; height: 20px; background: #eee; border-radius: 10px; overflow: hidden; }
+  .bar-fill { height: 100%; background: #378ADD; transition: width 0.3s; }
+  .card { border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { padding: 6px; text-align: left; border-bottom: 1px solid #eee; font-size: 14px; }
+</style>
+</head>
+<body>
+  <h2>House 1 - Water Usage</h2>
+  <div class="card">
+    <div id="stats">Loading...</div>
+    <div class="bar-bg"><div class="bar-fill" id="bar" style="width:0%"></div></div>
+  </div>
+
+  <h3>Bills</h3>
+  <div class="card">
+    <table id="bills-table">
+      <tr><th>Month</th><th>Used (L)</th><th>Excess (L)</th><th>Amount (Rs)</th><th>Status</th></tr>
+    </table>
+  </div>
+
+<script>
+const API = 'http://localhost:3000';
+const USER_ID = 1;
+
+async function refresh() {
+  const usageRes = await fetch(`${API}/api/usage/${USER_ID}`);
+  const usage = await usageRes.json();
+  const pct = usage.quota > 0 ? Math.min(100, (usage.totalUsed / usage.quota) * 100) : 0;
+  document.getElementById('stats').innerText =
+    `${usage.totalUsed.toFixed(2)} L used of ${usage.quota} L quota (${pct.toFixed(0)}%)`;
+  document.getElementById('bar').style.width = pct + '%';
+  document.getElementById('bar').style.background = pct >= 100 ? '#E24B4A' : (pct >= 80 ? '#EF9F27' : '#378ADD');
+
+  const billsRes = await fetch(`${API}/api/bills/${USER_ID}`);
+  const bills = await billsRes.json();
+  const table = document.getElementById('bills-table');
+  table.innerHTML = '<tr><th>Month</th><th>Used (L)</th><th>Excess (L)</th><th>Amount (Rs)</th><th>Status</th></tr>';
+  bills.forEach(b => {
+    table.innerHTML += `<tr><td>${b.month}</td><td>${b.total_used_litres.toFixed(1)}</td><td>${b.excess_litres.toFixed(1)}</td><td>${b.amount_due.toFixed(0)}</td><td>${b.status}</td></tr>`;
+  });
+}
+
+refresh();
+setInterval(refresh, 3000);
+</script>
+</body>
+</html>

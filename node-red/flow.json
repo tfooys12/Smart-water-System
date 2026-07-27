@@ -1,0 +1,133 @@
+[
+  {
+    "id": "flow_tab_1",
+    "type": "tab",
+    "label": "Smart Water Flow",
+    "disabled": false,
+    "info": ""
+  },
+  {
+    "id": "mqtt_broker_1",
+    "type": "mqtt-broker",
+    "name": "HiveMQ Cloud",
+    "broker": "YOUR_CLUSTER_URL.s1.eu.hivemq.cloud",
+    "port": "8883",
+    "tls": "tls_config_1",
+    "clientid": "",
+    "usetls": true,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true
+  },
+  {
+    "id": "tls_config_1",
+    "type": "tls-config",
+    "name": "HiveMQ TLS",
+    "verifyservercert": true
+  },
+  {
+    "id": "mqtt_in_usage",
+    "type": "mqtt in",
+    "z": "flow_tab_1",
+    "name": "house1/usage",
+    "topic": "house1/usage",
+    "qos": "0",
+    "broker": "mqtt_broker_1",
+    "x": 140,
+    "y": 100,
+    "wires": [["forward_usage_http"]]
+  },
+  {
+    "id": "forward_usage_http",
+    "type": "http request",
+    "z": "flow_tab_1",
+    "name": "POST /api/usage",
+    "method": "POST",
+    "ret": "obj",
+    "url": "http://localhost:3000/api/usage",
+    "x": 380,
+    "y": 100,
+    "wires": [["debug_usage"]]
+  },
+  {
+    "id": "debug_usage",
+    "type": "debug",
+    "z": "flow_tab_1",
+    "name": "usage response",
+    "active": true,
+    "x": 620,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "inject_daily_check",
+    "type": "inject",
+    "z": "flow_tab_1",
+    "name": "End of day (23:59)",
+    "props": [{ "p": "payload" }],
+    "repeat": "",
+    "crontab": "59 23 * * *",
+    "once": false,
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 160,
+    "y": 220,
+    "wires": [["check_bill_http"]]
+  },
+  {
+    "id": "check_bill_http",
+    "type": "http request",
+    "z": "flow_tab_1",
+    "name": "GET /api/bills/check/1",
+    "method": "GET",
+    "ret": "obj",
+    "url": "http://localhost:3000/api/bills/check/1",
+    "x": 400,
+    "y": 220,
+    "wires": [["switch_unpaid"]]
+  },
+  {
+    "id": "switch_unpaid",
+    "type": "switch",
+    "z": "flow_tab_1",
+    "name": "unpaid?",
+    "property": "payload.unpaid",
+    "rules": [{ "t": "true" }, { "t": "false" }],
+    "x": 620,
+    "y": 220,
+    "wires": [["set_close_payload"], ["debug_paid"]]
+  },
+  {
+    "id": "set_close_payload",
+    "type": "change",
+    "z": "flow_tab_1",
+    "name": "payload = CLOSE",
+    "rules": [{ "t": "set", "p": "payload", "to": "CLOSE", "tot": "str" }],
+    "x": 400,
+    "y": 280,
+    "wires": [["mqtt_out_valve"]]
+  },
+  {
+    "id": "mqtt_out_valve",
+    "type": "mqtt out",
+    "z": "flow_tab_1",
+    "name": "house1/valve/cmd",
+    "topic": "house1/valve/cmd",
+    "qos": "0",
+    "broker": "mqtt_broker_1",
+    "x": 620,
+    "y": 280,
+    "wires": []
+  },
+  {
+    "id": "debug_paid",
+    "type": "debug",
+    "z": "flow_tab_1",
+    "name": "bill already paid - no action",
+    "active": true,
+    "x": 640,
+    "y": 340,
+    "wires": []
+  }
+]
